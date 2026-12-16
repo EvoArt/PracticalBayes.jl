@@ -105,10 +105,14 @@ fixed layout.
   essentially `X' * residual`, without AD. This happens automatically, except
   with `AutoPBForwardDiff`, which is for trimming. The recognition is purely
   syntactic and conservative, so a model it does not recognise uses AD. See [`GradMode`](@ref) and [`check_gradmode`](@ref).
-- **Piste forward mode.** [`AutoPBForwardDiff`](@ref) uses
-  [Piste.jl](https://github.com/EvoArt/Piste.jl), a separate package. It
-  computes derivatives with dual numbers whose sizes are fixed at compile time
-  and needs nothing built at run time, which is what `juliac --trim` requires.
+- **Piste.** [Piste.jl](https://github.com/EvoArt/Piste.jl) is a separate
+  package with a forward and a reverse mode. `AutoPiste(; mode=ADTypes.ReverseMode())`
+  records one run of the model and works back through it once, so its cost
+  depends little on the number of parameters; `AutoPiste()` is forward mode.
+  Both need `import Piste`, and work in `sample` and `Gibbs` but not yet in the
+  point estimates. [`AutoPBForwardDiff`](@ref) is the forward mode for trimming: its
+  dual numbers have sizes fixed at compile time and it needs nothing built at
+  run time, which is what `juliac --trim` requires.
 
 The static samplers, [`static_nuts`](@ref) and [`static_hmc`](@ref), exist for
 the same reason: AdvancedHMC does not compile under `--trim`, so these are

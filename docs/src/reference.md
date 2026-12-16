@@ -7,7 +7,7 @@ CurrentModule = PracticalBayes
 PracticalBayes also re-exports `HMC` and `HMCDA` from
 [AdvancedHMC](https://github.com/TuringLang/AdvancedHMC.jl); `MCMCThreads`,
 `MCMCSerial` and `MCMCDistributed` from AbstractMCMC; `AutoForwardDiff`,
-`AutoReverseDiff`, `AutoMooncake` and `AutoEnzyme` from ADTypes; and `I` from
+`AutoReverseDiff`, `AutoMooncake`, `AutoEnzyme` and `AutoPiste` from ADTypes; and `I` from
 LinearAlgebra.
 
 ## Models

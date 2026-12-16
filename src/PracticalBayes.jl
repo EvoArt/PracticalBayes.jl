@@ -20,7 +20,7 @@ using AdvancedHMC: AdvancedHMC, HMC, HMCDA   # `NUTS` is PB's own: see nuts.jl
 # The AD backend constructors Turing re-exports, so `NUTS(; adtype=AutoMooncake())`
 # and `sample(...; adtype=AutoEnzyme())` need no `using ADTypes`. The backend
 # package itself (Mooncake, Enzyme, ...) must still be loaded by the user.
-using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoMooncake, AutoEnzyme
+using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoMooncake, AutoEnzyme, AutoPiste
 # Turing exports LinearAlgebra's `I`, and Turing models lean on it
 # (`MvNormal(mu, sigma^2 * I)`) without importing LinearAlgebra themselves.
 using LinearAlgebra: I
@@ -78,7 +78,7 @@ export SymChain
 # Re-exported so `using PracticalBayes` is self-contained for running inference:
 export sample, HMC, NUTS, HMCDA, NUTSthenHMC, AdaptiveHMC, JitteredNSteps
 export MCMCThreads, MCMCSerial, MCMCDistributed
-export AutoForwardDiff, AutoReverseDiff, AutoMooncake, AutoEnzyme
+export AutoForwardDiff, AutoReverseDiff, AutoMooncake, AutoEnzyme, AutoPiste
 export I
 export default_progress, setprogress!
 export returned, predict, chain_draws, param_draws, loglikelihood_at, pointwise_loglikelihoods

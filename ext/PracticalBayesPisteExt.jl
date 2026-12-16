@@ -1,6 +1,7 @@
 module PracticalBayesPisteExt
 
-# The gradient half of `AutoPBForwardDiff`, activated by `import Piste`.
+# The gradients of `AutoPBForwardDiff` and of ADTypes' `AutoPiste`, activated by
+# `import Piste`.
 #
 # WHY THIS IS AN EXTENSION RATHER THAN A HARD DEPENDENCY
 # ------------------------------------------------------
@@ -9,10 +10,6 @@ module PracticalBayesPisteExt
 # package supports) can never trim anything, so they should not be made to
 # install an AD engine they cannot use.
 #
-# Piste is registered in General (0.1.0); later releases may only be
-# installable by URL until they are registered too. This method uses only
-# `value_and_gradient!(g, f, x, Val(N))`, which is unchanged from 0.1 to 0.3.
-#
 # The backend TYPE stays in the package proper (`src/forwarddiff.jl`), so
 # `AutoPBForwardDiff` can always be named and `chunksize` always works; only the
 # method that actually differentiates lives here.
@@ -20,7 +17,9 @@ module PracticalBayesPisteExt
 using PracticalBayes
 using PracticalBayes: LogDensityFunction, Model, Layout, AutoPBForwardDiff,
                       chunksize, _PBFDObjective, _reject_value
-using Piste: value_and_gradient!
+using ADTypes: AutoPiste, ForwardMode, ReverseMode
+using Piste: value_and_gradient!, rev_value_and_gradient!, GradientWorkspace,
+             ReverseWorkspace, pickchunk
 import LogDensityProblems
 
 # Same contract as every other backend in `logdensity.jl` — returns
@@ -47,6 +46,35 @@ function LogDensityProblems.logdensity_and_gradient(
         end
     end
     return value_and_gradient!(g, obj, θ, chunk)
+end
+
+# `AutoPiste`: reverse mode records one run of the model on a tape and sweeps it
+# back once, whatever the number of parameters; forward mode is the same engine
+# as above, with a reused buffer. The workspace is the `prep` slot of the
+# LogDensityFunction, so a Gibbs block keeps one for the whole run.
+PracticalBayes._piste_prep(::AutoPiste{ReverseMode}, θ0) = ReverseWorkspace(length(θ0))
+PracticalBayes._piste_prep(::AutoPiste{ForwardMode,nothing}, θ0) =
+    GradientWorkspace(θ0, pickchunk(length(θ0)))
+PracticalBayes._piste_prep(::AutoPiste{ForwardMode,C}, θ0) where {C} = GradientWorkspace(θ0, Val(C))
+
+_piste_gradient!(g, obj, θ, ws::ReverseWorkspace) = rev_value_and_gradient!(g, obj, θ, ws)
+_piste_gradient!(g, obj, θ, ws::GradientWorkspace{N}) where {N} =
+    value_and_gradient!(g, obj, θ, Val(N), ws)
+
+function LogDensityProblems.logdensity_and_gradient(
+    f::LogDensityFunction{M,L,S,<:AutoPiste}, θ::AbstractVector
+) where {M<:Model,L<:Layout,S<:NamedTuple}
+    g = similar(θ)
+    obj = _PBFDObjective(f.model, f.layout, f.store)
+    if f.reject_errors
+        try
+            return _piste_gradient!(g, obj, θ, f.prep)
+        catch e
+            e isa Union{InterruptException,OutOfMemoryError} && rethrow()
+            return _reject_value(θ), zeros(eltype(θ), length(θ))
+        end
+    end
+    return _piste_gradient!(g, obj, θ, f.prep)
 end
 
 end # module

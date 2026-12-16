@@ -8,6 +8,7 @@ using PracticalBayes
     include("distributions.jl")
     include("ad_backends.jl")
     include("forwarddiff.jl")
+    include("piste.jl")
     include("optimize.jl")
     include("gibbs.jl")
     include("check_depends.jl")

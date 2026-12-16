@@ -44,7 +44,8 @@
 # It is competitive with ForwardDiff (within ~15% at matched chunk width, and
 # the two agree to 0.0), and like ForwardDiff it loses badly to reverse mode at
 # large K -- at K=200 Mooncake is ~20x faster. Use it when you want a trimmed
-# binary, or on a small-K model; use Mooncake/Enzyme otherwise.
+# binary, or on a small-K model; otherwise use a reverse-mode backend (Mooncake,
+# Enzyme, or Piste's own, through ADTypes' `AutoPiste`).
 #
 # WHY IT WORKS ON MODELS AT ALL
 # -----------------------------

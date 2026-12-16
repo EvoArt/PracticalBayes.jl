@@ -12,9 +12,9 @@ are held constant.
 
 # Arguments
 - `layout`, `store`: from [`build_layout`](@ref).
-- `adtype`: an ADTypes backend such as `AutoForwardDiff()` or `AutoMooncake()`,
-  [`AutoPBForwardDiff`](@ref), [`GradMode`](@ref), or `nothing` for the
-  density only.
+- `adtype`: an ADTypes backend such as `AutoForwardDiff()`, `AutoMooncake()` or
+  `AutoPiste(; mode=ADTypes.ReverseMode())`, [`AutoPBForwardDiff`](@ref),
+  [`GradMode`](@ref), or `nothing` for the density only.
 
 # Keywords
 - `θ0`: a vector of the type you will evaluate at; the gradient is prepared for
@@ -25,7 +25,8 @@ are held constant.
   [`is_gradmode_compatible`](@ref)). Set `false` to force `adtype`. Ignored for
   [`AutoPBForwardDiff`](@ref), which always uses Piste.
 
-Computation follows the element type of `θ`.
+Computation follows the element type of `θ`. The gradient reuses buffers made
+here, so give each task its own `LogDensityFunction`.
 
 ```jldoctest
 julia> using LogDensityProblems, ADTypes
@@ -113,21 +114,21 @@ function LogDensityFunction(
         # DifferentiationInterface path at gradient time, producing a
         # `MethodError: no method matching value_and_gradient(...)` naming a
         # dozen internal types — which says nothing about the actual problem.
-        if !_piste_loaded()
-            throw(ArgumentError(
-                "AutoPBForwardDiff() needs the Piste package to be loaded. Add " *
-                "`import Piste` (or `using Piste`) alongside `using PracticalBayes`.
-" *
-                "Piste is a weak dependency because `juliac --trim` — the reason " *
-                "this backend exists — requires Julia 1.12+, so users on 1.10 are " *
-                "not made to install it."))
-        end
+        _require_piste("AutoPBForwardDiff()")
         # Our own forward-mode duals (forwarddiff.jl). No preparation of any
         # kind: there is no tape to trace and no config to build — the chunk
         # width is a type parameter and the seeds are constructed per call.
         # That absence IS the feature, since a runtime-built config is exactly
         # what stops ForwardDiff from surviving `juliac --trim`.
         return LogDensityFunction(model, layout, store, adtype, nothing, reject_errors)
+    end
+    if adtype isa ADTypes.AutoPiste
+        # DifferentiationInterface has no Piste support yet (its PR #1089), so
+        # the extension calls Piste directly. Once a release has it, this branch
+        # and the AutoPiste methods in the extension can go: the general path
+        # below will handle the same `adtype`.
+        _require_piste("AutoPiste()")
+        return LogDensityFunction(model, layout, store, adtype, _piste_prep(adtype, θ0), reject_errors)
     end
     # `DI.prepare_gradient` traces/compiles the AD backend's tape or config
     # ONCE against `θ0`'s type and length; every later `logdensity_and_gradient`
@@ -192,6 +193,14 @@ end
 # Asking the extension machinery directly is more honest than checking for the
 # Piste module itself: what matters is whether the gradient METHOD exists.
 _piste_loaded() = Base.get_extension(@__MODULE__, :PracticalBayesPisteExt) !== nothing
+
+_require_piste(backend) = _piste_loaded() || throw(ArgumentError(
+    "$backend needs the Piste package to be loaded. Add `import Piste` (or " *
+    "`using Piste`) alongside `using PracticalBayes`."))
+
+# The workspace an `AutoPiste` gradient reuses between calls. Methods are in the
+# extension.
+function _piste_prep end
 
 # The actual "run the model and read off the joint log-density" step, shared
 # by both the density-only and density+gradient code paths below so there is
