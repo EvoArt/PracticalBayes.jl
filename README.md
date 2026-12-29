@@ -42,6 +42,19 @@ chn[:β]
 
 See the [documentation](https://evoart.github.io/PracticalBayes.jl/).
 
+## Drawing a model
+
+With [StateDiagramsSVG.jl](https://github.com/EvoArt/StateDiagramsSVG.jl) loaded,
+`visualize_model(model)` draws the variables of a model, their distributions and what
+each depends on:
+
+```julia
+using StateDiagramsSVG
+save_svg("model.svg", visualize_model(linreg(x, y)))
+```
+
+It reads the source of the model and does not run it, so both sides of an `if` are drawn.
+
 ## Relationship to Turing
 
 PracticalBayes is assembled from Turing ecosystem packages (AbstractPPL,

@@ -92,7 +92,7 @@ end
 # gets the defaults. Read at construction time and once per kept draw, never
 # on the gradient path.
 struct _ModelInfo end
-const _NO_MODEL_INFO = (plan=nothing, walrus=(), static=false)
+const _NO_MODEL_INFO = (plan=nothing, walrus=(), static=false, source=nothing)
 _model_info(f) = applicable(f, _ModelInfo()) ? f(_ModelInfo()) : _NO_MODEL_INFO
 
 # TYPE ARGUMENTS. Turing models take element types as arguments,

@@ -63,6 +63,7 @@ function _model_expr(expr; static::Bool=false)
     argnames = union(_argnames(def), _walrus_names(def[:body]))
 
     eval_name = Symbol("_", name, "_eval")
+    source = (; name, body=_without_lines(def[:body]))      # for drawing the model (graph.jl)
     # Passes, in order: (1) turn `z := expr` into plain `z = expr` — by the
     # time this runs `argnames` has already recorded `z`, so the special
     # syntax has done its job and reduces to an ordinary assignment; (2) turn
@@ -185,7 +186,7 @@ function _model_expr(expr; static::Bool=false)
     # another module's function there is a syntax error; a method of the
     # evaluator, which is local there too, is not. It also leaves `Model`'s
     # fields and every construction site as they were.
-    info = (plan=plan, walrus=_walrus_list(def[:body]), static=static)
+    info = (plan=plan, walrus=_walrus_list(def[:body]), static=static, source=source)
     info_fn = :($(eval_name)(::$(PracticalBayes)._ModelInfo) = $(QuoteNode(info)))
 
     return esc(quote

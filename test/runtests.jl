@@ -22,6 +22,7 @@ using PracticalBayes
     include("jittered_nsteps.jl")
     include("warm_start.jl")
     include("predict.jl")
+    include("graph.jl")
     include("indexed_observe.jl")
     include("turing_comparison.jl")
     include("gpu/cuda.jl")
